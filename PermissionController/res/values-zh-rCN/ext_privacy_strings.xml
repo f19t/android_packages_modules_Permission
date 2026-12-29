@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_location_source">位置来源</string>
+    <string name="ext_location_real">真实位置</string>
+    <string name="ext_location_real_desc">手机当前所在的位置</string>
+    <string name="ext_location_virtual_fmt">虚拟 · %1$s</string>
+    <string name="ext_location_picker_title">选择位置来源</string>
+    <string name="ext_location_picker_note">地点在“玩机设置”的“虚拟位置”里添加和修改。</string>
+    <string name="ext_open_virtual_settings">前往玩机设置 › 虚拟位置</string>
+
+    <string name="ext_blank_grant_button">给空白数据</string>
+    <string name="ext_blank_detail_title">提供空白数据</string>
+    <string name="ext_blank_detail_on">已启用 · 应用读到空白数据</string>
+    <string name="ext_blank_detail_on_count">已启用 · 已拦 %1$d 次</string>
+    <string name="ext_blank_detail_off">未启用 · 当前返回真实数据</string>
+    <string name="ext_blank_option_on">给空白数据</string>
+    <string name="ext_blank_option_off">停止给空白（收回权限）</string>
+    <string name="ext_open_blank_settings">前往玩机设置 › 空白通行证</string>
+</resources>

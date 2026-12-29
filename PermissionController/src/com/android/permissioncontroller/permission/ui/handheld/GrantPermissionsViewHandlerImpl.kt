@@ -110,6 +110,7 @@ class GrantPermissionsViewHandlerImpl(
     private var selectedPrecision: Int = 0
     private var isLocationAccuracyButtonClicked: Boolean = false
     private var isLocationPermissionDialogActionClicked: Boolean = false
+    private val extHelper = ExtGrantDialogHelper(mActivity)
     private var coarseRadioButton: RadioButton? = null
     private var fineRadioButton: RadioButton? = null
     private var coarseOffDrawable: LottieDrawable? = null
@@ -198,6 +199,12 @@ class GrantPermissionsViewHandlerImpl(
         updatePermissionRationale()
         updateButtons()
         updateLocationVisibilities()
+        extHelper.update(
+            groupName,
+            buttonVisibilities[ALLOW_BUTTON] ||
+                buttonVisibilities[ALLOW_FOREGROUND_BUTTON] ||
+                buttonVisibilities[ALLOW_ALL_BUTTON],
+        )
 
         // Animate change in size
         // Grow or shrink the content container to size of new content
@@ -265,6 +272,17 @@ class GrantPermissionsViewHandlerImpl(
             buttons[BUTTON_RES_ID_TO_NUM.valueAt(i)] = button
         }
         this.buttons = buttons
+        extHelper.attachViews(buttons[ALLOW_BUTTON]) {
+            if (extHelper.applyBlankBeforeGrant()) {
+                val result =
+                    if (buttonVisibilities[ALLOW_FOREGROUND_BUTTON]) {
+                        GRANTED_FOREGROUND_ONLY
+                    } else {
+                        GRANTED_ALWAYS
+                    }
+                resultListener.onPermissionGrantResult(groupName, null, result)
+            }
+        }
 
         val locationViews = arrayOfNulls<View>(NEXT_LOCATION_DIALOG)
         for (i in 0 until LOCATION_RES_ID_TO_NUM.size) {
@@ -640,6 +658,7 @@ class GrantPermissionsViewHandlerImpl(
         when (BUTTON_RES_ID_TO_NUM.get(id, -1)) {
             ALLOW_ALL_BUTTON,
             ALLOW_BUTTON -> {
+                extHelper.applyLocationBeforeGrant(false)
                 view.performAccessibilityAction(
                     AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS,
                     null,
@@ -651,6 +670,7 @@ class GrantPermissionsViewHandlerImpl(
                 )
             }
             ALLOW_FOREGROUND_BUTTON -> {
+                extHelper.applyLocationBeforeGrant(false)
                 view.performAccessibilityAction(
                     AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS,
                     null,
@@ -673,6 +693,7 @@ class GrantPermissionsViewHandlerImpl(
                 )
             }
             ALLOW_ONE_TIME_BUTTON -> {
+                extHelper.applyLocationBeforeGrant(true)
                 view.performAccessibilityAction(
                     AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS,
                     null,
