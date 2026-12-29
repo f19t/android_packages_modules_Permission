@@ -35,6 +35,8 @@ object ExtPrivacyBridge {
     const val DURATION_ALWAYS = 0
     const val DURATION_ONCE = 2
 
+    // Intent.EXTRA_USER_ID is hidden from system_current. Keep the key in sync with ExtSettings.
+    private const val EXTRA_USER_ID = "android.intent.extra.USER_ID"
     private const val EXT_SETTINGS_PKG = "org.f19t.settings"
     private const val ACTION_VIRTUAL_LOCATION = "org.f19t.settings.action.VIRTUAL_LOCATION"
     private const val ACTION_BLANK_PASS_APP = "org.f19t.settings.action.BLANK_PASS_APP"
@@ -186,7 +188,7 @@ object ExtPrivacyBridge {
         val intent = Intent(ACTION_BLANK_PASS_APP)
             .setPackage(EXT_SETTINGS_PKG)
             .putExtra(Intent.EXTRA_PACKAGE_NAME, pkg)
-            .putExtra(Intent.EXTRA_USER_ID, userId)
+            .putExtra(EXTRA_USER_ID, userId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }
     }
