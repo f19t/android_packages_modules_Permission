@@ -77,12 +77,17 @@ object ExtPrivacyBridge {
         getService.invoke(null, name) as? IBinder
     }.getOrNull()
 
+    // AIDL 生成的 Proxy 可能是私有类，反射调用使用公开接口上的方法。
+    private val virtualManagerClass get() = Class.forName("android.location.IVirtualLocationManager")
+    private val blankManagerClass get() = Class.forName("android.app.IBlankPassManager")
+
     private fun virtualLocationManager(): Any? = runCatching {
         val binder = getSystemServiceBinder(Context.LOCATION_SERVICE) ?: return null
         val stub = Class.forName("android.location.ILocationManager\$Stub")
         val lm = stub.getMethod("asInterface", IBinder::class.java).invoke(null, binder)
             ?: return null
-        lm.javaClass.getMethod("getVirtualLocationManager").invoke(lm)
+        Class.forName("android.location.ILocationManager")
+            .getMethod("getVirtualLocationManager").invoke(lm)
     }.getOrNull()
 
     private fun blankPassManager(): Any? = runCatching {
@@ -90,25 +95,26 @@ object ExtPrivacyBridge {
         val stub = Class.forName("com.android.internal.app.IAppOpsService\$Stub")
         val aos = stub.getMethod("asInterface", IBinder::class.java).invoke(null, binder)
             ?: return null
-        aos.javaClass.getMethod("getBlankPassManager").invoke(aos)
+        Class.forName("com.android.internal.app.IAppOpsService")
+            .getMethod("getBlankPassManager").invoke(aos)
     }.getOrNull()
 
     fun getPlaces(): List<PlaceItem> = runCatching {
         val mgr = virtualLocationManager() ?: return emptyList()
-        val list = mgr.javaClass.getMethod("getPlaces").invoke(mgr) as? List<*> ?: return emptyList()
+        val list = virtualManagerClass.getMethod("getPlaces").invoke(mgr) as? List<*> ?: return emptyList()
         list.mapNotNull { obj ->
             if (obj == null) return@mapNotNull null
             val cls = obj.javaClass
             val id = cls.getField("id").getLong(obj)
             val name = (cls.getField("name").get(obj) as? String).orEmpty()
-            val info = (cls.getField("info").get(obj) as? String).orEmpty()
+            val info = (cls.getField("description").get(obj) as? String).orEmpty()
             if (id <= 0L || name.isEmpty()) null else PlaceItem(id, name, info)
         }
     }.getOrDefault(emptyList())
 
     fun getRulePlaceId(pkg: String, userId: Int): Long = runCatching {
         val mgr = virtualLocationManager() ?: return 0L
-        val rules = mgr.javaClass.getMethod("getRules").invoke(mgr) as? List<*> ?: return 0L
+        val rules = virtualManagerClass.getMethod("getRules").invoke(mgr) as? List<*> ?: return 0L
         for (obj in rules) {
             if (obj == null) continue
             val cls = obj.javaClass
@@ -123,7 +129,7 @@ object ExtPrivacyBridge {
 
     fun setRule(pkg: String, userId: Int, placeId: Long, duration: Int): Boolean = runCatching {
         val mgr = virtualLocationManager() ?: return false
-        mgr.javaClass.getMethod(
+        virtualManagerClass.getMethod(
             "setRule",
             String::class.java,
             Int::class.javaPrimitiveType,
@@ -135,7 +141,7 @@ object ExtPrivacyBridge {
 
     fun removeRule(pkg: String, userId: Int): Boolean = runCatching {
         val mgr = virtualLocationManager() ?: return false
-        mgr.javaClass.getMethod(
+        virtualManagerClass.getMethod(
             "removeRule",
             String::class.java,
             Int::class.javaPrimitiveType,
@@ -146,7 +152,7 @@ object ExtPrivacyBridge {
     fun getBlankStatus(pkg: String, userId: Int, itemFlag: Int): BlankStatus = runCatching {
         if (itemFlag == 0) return BlankStatus(false, false, 0)
         val mgr = blankPassManager() ?: return BlankStatus(false, false, 0)
-        val app = mgr.javaClass.getMethod(
+        val app = blankManagerClass.getMethod(
             "getApp",
             String::class.java,
             Int::class.javaPrimitiveType,
@@ -167,7 +173,7 @@ object ExtPrivacyBridge {
     fun setBlank(pkg: String, userId: Int, itemFlag: Int, enabled: Boolean): Boolean = runCatching {
         if (itemFlag == 0) return false
         val mgr = blankPassManager() ?: return false
-        mgr.javaClass.getMethod(
+        blankManagerClass.getMethod(
             "setBlank",
             String::class.java,
             Int::class.javaPrimitiveType,
