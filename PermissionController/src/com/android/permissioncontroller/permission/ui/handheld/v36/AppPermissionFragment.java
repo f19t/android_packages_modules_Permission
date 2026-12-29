@@ -333,6 +333,11 @@ public class AppPermissionFragment extends SettingsWithLargeHeader
         super.onResume();
         // If we're returning to the fragment, photo picker hasn't been triggered
         mPhotoPickerTriggered = false;
+        if (mAllowButton != null) {
+            boolean isExtGranted = mAllowButton.isChecked() || mAllowAlwaysButton.isChecked()
+                    || mAllowForegroundButton.isChecked() || mAllowForCompatibilityButton.isChecked();
+            ExtPermissionDetailHelper.update(this, mPackageName, mUser, mPermGroupName, isExtGranted);
+        }
     }
 
     private void showPermissionRationaleDialog(Boolean showPermissionRationale) {
@@ -525,6 +530,9 @@ public class AppPermissionFragment extends SettingsWithLargeHeader
                 states.get(ButtonType.ALLOW_FOR_COMPATIBILITY);
         mShowAllowForCompatibilityFooter = allowForCompatibilityButtonState.isShown();
         updateFooter();
+        boolean isExtGranted = mAllowButton.isChecked() || mAllowAlwaysButton.isChecked()
+                || mAllowForegroundButton.isChecked() || mAllowForCompatibilityButton.isChecked();
+        ExtPermissionDetailHelper.update(this, mPackageName, mUser, mPermGroupName, isExtGranted);
     }
 
     private void updateFooter() {

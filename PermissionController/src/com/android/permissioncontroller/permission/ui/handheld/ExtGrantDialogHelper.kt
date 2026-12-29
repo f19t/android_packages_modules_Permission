@@ -1,0 +1,246 @@
+/*
+ * Copyright (C) 2026 f19t
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.permissioncontroller.permission.ui.handheld
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.android.permissioncontroller.R
+import com.android.permissioncontroller.permission.ui.GrantPermissionsActivity
+
+/**
+ * 授权弹窗扩展助手（5.5 虚拟定位「位置来源」与 5.6 空白通行证「给空白数据」）。
+ * 所有写入均严格在授予系统权限之前完成，避免瞬间泄露真实数据。
+ */
+internal class ExtGrantDialogHelper(private val activity: Activity) {
+    private var locationRow: LinearLayout? = null
+    private var locationValueText: TextView? = null
+    private var blankButton: Button? = null
+
+    private var cachedPlaces: List<ExtPrivacyBridge.PlaceItem> = emptyList()
+    private var selectedPlaceId: Long = 0L
+    private var locationTouched: Boolean = false
+    private var currentGroup: String? = null
+    private var currentBlankItem: Int = 0
+
+    private fun targetPackage(): String? =
+        (activity as? GrantPermissionsActivity)?.extTargetPackage
+
+    private fun targetUserId(): Int =
+        (activity as? GrantPermissionsActivity)?.extTargetUserId ?: 0
+
+    private fun isNight(): Boolean =
+        (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    fun attachViews(allowButton: Button?, onBlankClick: () -> Unit) {
+        val parent = allowButton?.parent as? ViewGroup ?: return
+        val density = activity.resources.displayMetrics.density
+        val night = isNight()
+
+        // ① 定位「位置来源」圆角胶囊行（放在按钮组顶部）
+        val row = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            minimumHeight = (48f * density).toInt()
+            setPaddingRelative(
+                (14f * density).toInt(),
+                0,
+                (14f * density).toInt(),
+                0,
+            )
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 18f * density
+                setColor(if (night) Color.rgb(52, 56, 63) else Color.rgb(233, 235, 240))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                bottomMargin = (10f * density).toInt()
+            }
+            addView(
+                TextView(activity).apply {
+                    text = activity.getString(R.string.ext_location_source)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setTextColor(if (night) Color.rgb(241, 242, 245) else Color.rgb(21, 23, 27))
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1f,
+                    )
+                }
+            )
+            val valView = TextView(activity).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            }
+            locationValueText = valView
+            addView(valView)
+            setOnClickListener { showLocationPicker() }
+        }
+        parent.addView(row, 0)
+        locationRow = row
+
+        // ② 空白通行证「给空白数据」按钮（紧接在「允许」按钮之后）
+        val btn = Button(activity).apply {
+            text = activity.getString(R.string.ext_blank_grant_button)
+            isAllCaps = false
+            visibility = View.GONE
+            minimumHeight = (48f * density).toInt()
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(if (night) Color.rgb(134, 177, 255) else Color.rgb(23, 97, 224))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 24f * density
+                setColor(
+                    if (night) Color.argb(38, 134, 177, 255)
+                    else Color.argb(28, 23, 97, 224)
+                )
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                topMargin = (8f * density).toInt()
+            }
+            setOnClickListener { onBlankClick() }
+        }
+        val allowIndex = parent.indexOfChild(allowButton)
+        parent.addView(btn, if (allowIndex >= 0) allowIndex + 1 else parent.childCount)
+        blankButton = btn
+    }
+
+    fun update(groupName: String?, hasGrantButton: Boolean) {
+        currentGroup = groupName
+        val pkg = targetPackage()
+        val userId = targetUserId()
+
+        // 位置来源行
+        if (groupName == Manifest.permission_group.LOCATION &&
+            pkg != null &&
+            hasGrantButton &&
+            ExtPrivacyBridge.isVirtualLocationOn(activity)
+        ) {
+            cachedPlaces = ExtPrivacyBridge.getPlaces()
+            if (cachedPlaces.isNotEmpty()) {
+                if (!locationTouched) {
+                    selectedPlaceId = ExtPrivacyBridge.getRulePlaceId(pkg, userId)
+                }
+                refreshLocationLabel()
+                locationRow?.visibility = View.VISIBLE
+            } else {
+                locationRow?.visibility = View.GONE
+            }
+        } else {
+            locationRow?.visibility = View.GONE
+        }
+
+        // 空白通行证按钮
+        val blankFlag = ExtPrivacyBridge.blankItemForGroup(groupName)
+        currentBlankItem = blankFlag
+        if (blankFlag != 0 &&
+            pkg != null &&
+            hasGrantButton &&
+            ExtPrivacyBridge.isBlankPassOn(activity)
+        ) {
+            val status = ExtPrivacyBridge.getBlankStatus(pkg, userId, blankFlag)
+            blankButton?.visibility = if (status.eligible) View.VISIBLE else View.GONE
+        } else {
+            blankButton?.visibility = View.GONE
+        }
+    }
+
+    private fun refreshLocationLabel() {
+        val tv = locationValueText ?: return
+        val night = isNight()
+        val match = cachedPlaces.firstOrNull { it.id == selectedPlaceId }
+        if (match == null) {
+            selectedPlaceId = 0L
+            tv.text = activity.getString(R.string.ext_location_real)
+            tv.setTextColor(if (night) Color.rgb(162, 168, 179) else Color.rgb(98, 104, 114))
+        } else {
+            tv.text = activity.getString(R.string.ext_location_virtual_fmt, match.name)
+            tv.setTextColor(if (night) Color.rgb(134, 177, 255) else Color.rgb(23, 97, 224))
+        }
+    }
+
+    private fun showLocationPicker() {
+        val labels = Array(cachedPlaces.size + 1) { index ->
+            if (index == 0) {
+                activity.getString(R.string.ext_location_real)
+            } else {
+                val p = cachedPlaces[index - 1]
+                if (p.info.isNotEmpty()) "${p.name}（${p.info}）" else p.name
+            }
+        }
+        val checked = if (selectedPlaceId <= 0L) {
+            0
+        } else {
+            (cachedPlaces.indexOfFirst { it.id == selectedPlaceId } + 1).coerceAtLeast(0)
+        }
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.ext_location_picker_title)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                selectedPlaceId = if (which == 0) 0L else cachedPlaces[which - 1].id
+                locationTouched = true
+                refreshLocationLabel()
+                dialog.dismiss()
+            }
+            .setNeutralButton(R.string.ext_open_virtual_settings) { _, _ ->
+                ExtPrivacyBridge.openVirtualSettings(activity)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** 必须在授予位置权限之前调用。 */
+    fun applyLocationBeforeGrant(isOneTime: Boolean) {
+        if (currentGroup != Manifest.permission_group.LOCATION) return
+        val pkg = targetPackage() ?: return
+        if (!ExtPrivacyBridge.isVirtualLocationOn(activity)) return
+        val userId = targetUserId()
+        if (selectedPlaceId > 0L) {
+            ExtPrivacyBridge.setRule(
+                pkg,
+                userId,
+                selectedPlaceId,
+                if (isOneTime) ExtPrivacyBridge.DURATION_ONCE else ExtPrivacyBridge.DURATION_ALWAYS,
+            )
+        } else if (locationTouched) {
+            ExtPrivacyBridge.removeRule(pkg, userId)
+        }
+    }
+
+    /** 必须在授予对应权限之前调用。 */
+    fun applyBlankBeforeGrant(): Boolean {
+        val pkg = targetPackage() ?: return false
+        if (currentBlankItem == 0) return false
+        return ExtPrivacyBridge.setBlank(pkg, targetUserId(), currentBlankItem, true)
+    }
+}

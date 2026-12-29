@@ -226,6 +226,16 @@ public class GrantPermissionsActivity extends FragmentActivity
     /** Package that shall have permissions granted */
     private String mTargetPackage;
 
+    /** 目标应用包名，供授权弹窗扩展入口读取。 */
+    public String getExtTargetPackage() {
+        return mTargetPackage;
+    }
+
+    /** 目标用户 ID，供授权弹窗扩展入口读取。 */
+    public int getExtTargetUserId() {
+        return android.os.Process.myUserHandle().getIdentifier();
+    }
+
     /** A key representing this activity, defined by the target package and task ID */
     private Pair<String, Integer> mKey;
 

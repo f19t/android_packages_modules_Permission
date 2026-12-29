@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_location_source">Location source</string>
+    <string name="ext_location_real">Real location</string>
+    <string name="ext_location_real_desc">Current device location</string>
+    <string name="ext_location_virtual_fmt">Virtual · %1$s</string>
+    <string name="ext_location_picker_title">Choose location source</string>
+    <string name="ext_location_picker_note">Add or edit places in ExtSettings › Virtual location.</string>
+    <string name="ext_open_virtual_settings">Manage in ExtSettings</string>
+
+    <string name="ext_blank_grant_button">Allow blank data</string>
+    <string name="ext_blank_detail_title">Provide blank data</string>
+    <string name="ext_blank_detail_on">Enabled · returns blank data</string>
+    <string name="ext_blank_detail_on_count">Enabled · blocked %1$d times</string>
+    <string name="ext_blank_detail_off">Off · returns real data</string>
+    <string name="ext_blank_option_on">Give blank data</string>
+    <string name="ext_blank_option_off">Stop blank data (revoke permission)</string>
+    <string name="ext_open_blank_settings">Manage in ExtSettings</string>
+</resources>
