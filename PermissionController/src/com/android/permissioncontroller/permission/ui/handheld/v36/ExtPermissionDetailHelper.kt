@@ -19,7 +19,9 @@ package com.android.permissioncontroller.permission.ui.handheld.v36
 import android.Manifest
 import android.app.AlertDialog
 import android.content.Context
+import android.os.Build
 import android.os.UserHandle
+import androidx.annotation.RequiresApi
 import androidx.preference.Preference
 import com.android.permissioncontroller.R
 import com.android.permissioncontroller.permission.ui.handheld.ExtPrivacyBridge
@@ -27,6 +29,7 @@ import com.android.permissioncontroller.permission.ui.handheld.ExtPrivacyBridge
 /**
  * 权限详情页扩展助手（5.5「位置来源」与 5.6「提供空白数据」入口）。
  */
+@RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
 object ExtPermissionDetailHelper {
     private const val PREF_KEY = "ext_privacy_entry"
 
