@@ -17,16 +17,16 @@
 
 <resources>
     <!-- colorAccentPrimaryVariant is not visible from mainline, so UX provided this alternative -->
-    <color name="permission_rationale_accent_primary_variant">@android:color/system_accent1_600</color>
+    <color name="permission_rationale_accent_primary_variant">#FF1761E0</color>
 
-    <color name="sc_surface_light">@android:color/system_surface_bright_light</color>
-    <color name="sc_surface_dark">@android:color/system_surface_bright_dark</color>
+    <color name="sc_surface_light">#FFFFFFFF</color>
+    <color name="sc_surface_dark">#FF1A1C20</color>
 
-    <color name="sc_surface_variant_light">@android:color/system_surface_container_high_light</color>
-    <color name="sc_surface_variant_dark">@android:color/system_surface_container_high_dark</color>
+    <color name="sc_surface_variant_light">#FFFFFFFF</color>
+    <color name="sc_surface_variant_dark">#FF24272C</color>
 
-    <color name="sc_accent_primary_light">@android:color/system_primary_light</color>
-    <color name="sc_accent_primary_dark">@android:color/system_primary_dark</color>
+    <color name="sc_accent_primary_light">#FF1761E0</color>
+    <color name="sc_accent_primary_dark">#FF86B1FF</color>
 
     <color name="sc_status_info_light">@color/sc_semantic_green</color>
 
