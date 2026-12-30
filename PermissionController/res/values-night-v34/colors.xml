@@ -17,5 +17,5 @@
 
 <resources>
     <!-- colorAccentPrimaryVariant is not visible from mainline, so UX provided this alternative -->
-    <color name="permission_rationale_accent_primary_variant">@android:color/system_accent1_300</color>
+    <color name="permission_rationale_accent_primary_variant">#FF86B1FF</color>
 </resources>
