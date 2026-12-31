@@ -22,6 +22,7 @@ import android.app.AlertDialog
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -112,10 +113,11 @@ internal class ExtGrantDialogHelper(private val activity: Activity) {
             text = activity.getString(R.string.ext_blank_grant_button)
             isAllCaps = false
             visibility = View.GONE
-            minimumHeight = (48f * density).toInt()
+            minHeight = 0
+            minimumHeight = 0
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setTextColor(if (night) Color.rgb(134, 177, 255) else Color.rgb(23, 97, 224))
-            background = GradientDrawable().apply {
+            val pill = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 24f * density
                 setColor(
@@ -123,12 +125,16 @@ internal class ExtGrantDialogHelper(private val activity: Activity) {
                     else Color.argb(28, 23, 97, 224)
                 )
             }
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply {
-                topMargin = (8f * density).toInt()
-            }
+            // 系统按钮的底色上下各缩进 4dp，这里保持一致，否则会比旁边的高并粘在一起
+            background = InsetDrawable(pill, 0, (4f * density).toInt(), 0, (4f * density).toInt())
+            // 高度和间距直接沿用“允许”按钮
+            layoutParams =
+                (allowButton?.layoutParams as? LinearLayout.LayoutParams)
+                    ?.let { LinearLayout.LayoutParams(it) }
+                    ?: LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        (48f * density).toInt(),
+                    )
             setOnClickListener { onBlankClick() }
         }
         val allowIndex = parent.indexOfChild(allowButton)
