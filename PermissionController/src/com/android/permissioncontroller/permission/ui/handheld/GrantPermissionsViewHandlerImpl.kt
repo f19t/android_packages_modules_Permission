@@ -246,6 +246,12 @@ class GrantPermissionsViewHandlerImpl(
         detailMessageView = rootView.findViewById(R.id.detail_message)
         detailMessageView!!.movementMethod = LinkMovementMethod.getInstance()
         iconView = rootView.findViewById(R.id.permission_icon)
+        extHelper.styleDialog(
+            rootView.findViewById(R.id.grant_dialog),
+            iconView,
+            messageView,
+            detailMessageView,
+        )
 
         permissionRationaleView = rootView.findViewById(R.id.permission_rationale_container)
         permissionRationaleMessageView = rootView.findViewById(R.id.permission_rationale_message)
@@ -299,6 +305,9 @@ class GrantPermissionsViewHandlerImpl(
         coarseRadioButton!!.setOnClickListener(this)
         fineRadioButton!!.setOnClickListener(this)
         this.locationViews = locationViews
+        if (KotlinUtils.isLocationPermissionNewRadioButtonsEnabled(mActivity)) {
+            extHelper.styleLocationButtons(locationViews)
+        }
 
         if (groupName != null) {
             updateAll()
@@ -541,6 +550,7 @@ class GrantPermissionsViewHandlerImpl(
     ): LayerDrawable {
         val radioButtonBackground =
             mActivity.getDrawable(R.drawable.location_permission_granularity_card_background)
+        extHelper.styleLocationCard(radioButtonBackground)
 
         return LayerDrawable(arrayOf(radioButtonBackground, locationAccuracyDrawable)).apply {
             paddingMode = LayerDrawable.PADDING_MODE_STACK

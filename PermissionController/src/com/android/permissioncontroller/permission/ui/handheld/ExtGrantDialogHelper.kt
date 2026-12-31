@@ -22,13 +22,17 @@ import android.app.AlertDialog
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.TextView
 import com.android.permissioncontroller.R
 import com.android.permissioncontroller.permission.ui.GrantPermissionsActivity
@@ -60,6 +64,63 @@ internal class ExtGrantDialogHelper(private val activity: Activity) {
     private fun isNight(): Boolean =
         (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
+
+    private fun dp(value: Int): Int =
+        (value * activity.resources.displayMetrics.density).toInt()
+
+    private fun sheetColor(): Int =
+        if (isNight()) Color.rgb(36, 39, 44) else Color.WHITE
+
+    private fun textColor(): Int =
+        if (isNight()) Color.rgb(241, 242, 245) else Color.rgb(21, 23, 27)
+
+    private fun accentTextColor(): Int =
+        if (isNight()) Color.rgb(134, 177, 255) else Color.rgb(23, 97, 224)
+
+    /**
+     * 弹窗的底色、图标和文字用视觉规范的固定颜色。系统默认取自壁纸配色，会出现粉底配蓝按钮。
+     *
+     * 底色只染色、不换背景，圆角和边距仍由系统主题决定。
+     */
+    fun styleDialog(dialog: View?, icon: ImageView?, message: TextView?, detail: TextView?) {
+        dialog?.backgroundTintList = ColorStateList.valueOf(sheetColor())
+        icon?.imageTintList = ColorStateList.valueOf(accentTextColor())
+        message?.setTextColor(textColor())
+        detail?.setTextColor(textColor())
+        detail?.setLinkTextColor(accentTextColor())
+    }
+
+    /** “精确”“大致”卡片的底色和描边，尺寸和内边距沿用原来的。 */
+    fun styleLocationCard(background: Drawable?) {
+        val states = background?.mutate() as? StateListDrawable ?: return
+        val accent = accentTextColor()
+        val outline = if (isNight()) Color.rgb(67, 72, 81) else Color.rgb(217, 220, 228)
+        for (i in 0 until states.stateCount) {
+            val shape = states.getStateDrawable(i) as? GradientDrawable ?: continue
+            if (android.R.attr.state_checked in states.getStateSet(i)) {
+                shape.setColor(
+                    Color.argb(28, Color.red(accent), Color.green(accent), Color.blue(accent))
+                )
+                shape.setStroke(dp(3), accent)
+            } else {
+                shape.setColor(Color.TRANSPARENT)
+                shape.setStroke(dp(2), outline)
+            }
+        }
+    }
+
+    /** “精确”“大致”卡片的文字和勾选图标。 */
+    fun styleLocationButtons(views: Array<View?>) {
+        val colors =
+            ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(accentTextColor(), textColor()),
+            )
+        for (button in views.filterIsInstance<RadioButton>()) {
+            button.setTextColor(colors)
+            button.compoundDrawableTintList = colors
+        }
+    }
 
     fun attachViews(allowButton: Button?, onBlankClick: () -> Unit) {
         val parent = allowButton?.parent as? ViewGroup ?: return
@@ -260,7 +321,7 @@ internal class ExtGrantDialogHelper(private val activity: Activity) {
         } else {
             (cachedPlaces.indexOfFirst { it.id == selectedPlaceId } + 1).coerceAtLeast(0)
         }
-        AlertDialog.Builder(activity)
+        val dialog = AlertDialog.Builder(activity)
             .setTitle(R.string.ext_location_picker_title)
             .setSingleChoiceItems(labels, checked) { dialog, which ->
                 selectedPlaceId = if (which == 0) 0L else cachedPlaces[which - 1].id
@@ -273,6 +334,10 @@ internal class ExtGrantDialogHelper(private val activity: Activity) {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+        dialog.window?.decorView?.backgroundTintList = ColorStateList.valueOf(sheetColor())
+        for (which in intArrayOf(AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE)) {
+            dialog.getButton(which)?.setTextColor(accentTextColor())
+        }
     }
 
     /** 必须在授予位置权限之前调用。 */
