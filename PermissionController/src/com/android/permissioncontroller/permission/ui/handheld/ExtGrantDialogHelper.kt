@@ -129,7 +129,7 @@ internal class ExtGrantDialogHelper(private val activity: Activity) {
             background = InsetDrawable(pill, 0, (4f * density).toInt(), 0, (4f * density).toInt())
             // 高度和间距直接沿用“允许”按钮
             layoutParams =
-                (allowButton?.layoutParams as? LinearLayout.LayoutParams)
+                (allowButton.layoutParams as? LinearLayout.LayoutParams)
                     ?.let { LinearLayout.LayoutParams(it) }
                     ?: LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
