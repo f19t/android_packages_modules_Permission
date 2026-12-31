@@ -205,6 +205,7 @@ class GrantPermissionsViewHandlerImpl(
                 buttonVisibilities[ALLOW_FOREGROUND_BUTTON] ||
                 buttonVisibilities[ALLOW_ALL_BUTTON],
         )
+        extHelper.styleButtons(groupName, buttons)
 
         // Animate change in size
         // Grow or shrink the content container to size of new content

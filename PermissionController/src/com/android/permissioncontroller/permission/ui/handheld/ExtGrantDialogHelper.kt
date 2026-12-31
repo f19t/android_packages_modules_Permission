@@ -19,10 +19,10 @@ package com.android.permissioncontroller.permission.ui.handheld
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -32,6 +32,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.android.permissioncontroller.R
 import com.android.permissioncontroller.permission.ui.GrantPermissionsActivity
+import com.android.permissioncontroller.permission.ui.GrantPermissionsActivity.ALLOW_ALL_BUTTON
+import com.android.permissioncontroller.permission.ui.GrantPermissionsActivity.ALLOW_BUTTON
+import com.android.permissioncontroller.permission.ui.GrantPermissionsActivity.ALLOW_FOREGROUND_BUTTON
 
 /**
  * 授权弹窗扩展助手（5.5 虚拟定位「位置来源」与 5.6 空白通行证「给空白数据」）。
@@ -116,17 +119,12 @@ internal class ExtGrantDialogHelper(private val activity: Activity) {
             minHeight = 0
             minimumHeight = 0
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setTextColor(if (night) Color.rgb(134, 177, 255) else Color.rgb(23, 97, 224))
-            val pill = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 24f * density
-                setColor(
-                    if (night) Color.argb(38, 134, 177, 255)
-                    else Color.argb(28, 23, 97, 224)
-                )
-            }
-            // 系统按钮的底色上下各缩进 4dp，这里保持一致，否则会比旁边的高并粘在一起
-            background = InsetDrawable(pill, 0, (4f * density).toInt(), 0, (4f * density).toInt())
+            applyPill(
+                this,
+                if (night) Color.argb(38, 134, 177, 255) else Color.argb(28, 23, 97, 224),
+                if (night) Color.argb(66, 134, 177, 255) else Color.argb(51, 23, 97, 224),
+                if (night) Color.rgb(134, 177, 255) else Color.rgb(23, 97, 224),
+            )
             // 高度和间距直接沿用“允许”按钮
             layoutParams =
                 (allowButton.layoutParams as? LinearLayout.LayoutParams)
@@ -180,6 +178,58 @@ internal class ExtGrantDialogHelper(private val activity: Activity) {
         } else {
             blankButton?.visibility = View.GONE
         }
+    }
+
+    /**
+     * 按主次给授权按钮上色：“允许”用主要按钮，其余用次要按钮。
+     *
+     * 定位弹窗的几个按钮只是范围不同，按视觉规范都用次要按钮，不突出其中任何一个。
+     */
+    fun styleButtons(groupName: String?, buttons: Array<Button?>) {
+        val night = isNight()
+        val primary =
+            if (groupName == Manifest.permission_group.LOCATION) {
+                null
+            } else {
+                PRIMARY_CANDIDATES.map { buttons[it] }
+                    .firstOrNull { it?.visibility == View.VISIBLE }
+            }
+        for (button in buttons) {
+            if (button == null) continue
+            if (button === primary) {
+                applyPill(
+                    button,
+                    if (night) Color.rgb(44, 111, 232) else Color.rgb(23, 97, 224),
+                    if (night) Color.rgb(34, 89, 189) else Color.rgb(18, 77, 180),
+                    Color.WHITE,
+                )
+            } else {
+                applyPill(
+                    button,
+                    if (night) Color.rgb(52, 56, 63) else Color.rgb(233, 235, 240),
+                    if (night) Color.rgb(67, 72, 81) else Color.rgb(217, 220, 228),
+                    if (night) Color.rgb(241, 242, 245) else Color.rgb(21, 23, 27),
+                )
+            }
+        }
+    }
+
+    /** 几个按钮都用同一种胶囊底色，高度才会一致。底色铺满按钮，间距由布局的外边距决定。 */
+    private fun applyPill(button: Button, fill: Int, pressed: Int, textColor: Int) {
+        button.background =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 24f * activity.resources.displayMetrics.density
+                setColor(
+                    ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
+                        intArrayOf(pressed, fill),
+                    )
+                )
+            }
+        button.backgroundTintList = null
+        button.stateListAnimator = null
+        button.setTextColor(textColor)
     }
 
     private fun refreshLocationLabel() {
@@ -248,5 +298,10 @@ internal class ExtGrantDialogHelper(private val activity: Activity) {
         val pkg = targetPackage() ?: return false
         if (currentBlankItem == 0) return false
         return ExtPrivacyBridge.setBlank(pkg, targetUserId(), currentBlankItem, true)
+    }
+
+    private companion object {
+        /** 可作为主要按钮的几种“允许”，取第一个显示的 */
+        val PRIMARY_CANDIDATES = listOf(ALLOW_BUTTON, ALLOW_ALL_BUTTON, ALLOW_FOREGROUND_BUTTON)
     }
 }
